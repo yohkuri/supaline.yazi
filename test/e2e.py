@@ -597,15 +597,17 @@ def check_times(k: Checks, capture: str, dir: Path, init: str) -> None:
 
     The cells come off `large.bin`'s row and are held against what `lstat`
     says of the file here, in the order `init.lua` lists the columns.
-    `setup.py` gives the file four different days, so a column reading
+    `setup.py` gives the file four different times, so a column reading
     another's field draws the wrong one -- and when this machine would not
     give them, the check says it cannot tell the columns apart rather than
     passing over equal answers. `btime` alone is left out where `lstat` has no
     birth time, as on Linux, and the label says so.
 
-    The day alone, `MM/DD`, which both of a cell's forms begin with: which
-    form a cell takes is `mtime`'s question in `default`, and copying the rule
-    here would fail this check under the wrong name when the rule moved.
+    Either of a cell's forms is taken, and the whole of it: which form a cell
+    takes is `mtime`'s question in `default`, and copying the rule here would
+    fail this check under the wrong name when the rule moved. The day alone
+    would not do, because `ctime` is today and the other three days are
+    fixed, so on each of those a day would name two columns.
     """
     k.section("times")
     name = "large.bin"
@@ -626,18 +628,18 @@ def check_times(k: Checks, capture: str, dir: Path, init: str) -> None:
     want = (
         []
         if unknown
-        else [time.strftime("%m/%d", time.localtime(field[c])) for c in columns]
+        else [sc.time_forms(time.localtime(field[c])) for c in columns]
     )
     cells = sc.time_cells(capture, name)
     drawn = (
         None
         if cells is None or len(cells) != len(listed)
-        else [cell[:5] for c, cell in zip(listed, cells) if c != skip]
+        else [cell for c, cell in zip(listed, cells) if c != skip]
     )
     alike = [
         f"{a} and {b}"
         for (a, x), (b, y) in itertools.combinations(zip(columns, want), 2)
-        if x == y
+        if x & y
     ]
     k.verdict(
         f"times: each column draws its own field of {name}"
@@ -647,10 +649,13 @@ def check_times(k: Checks, capture: str, dir: Path, init: str) -> None:
         and f"times: `lstat` here gives no field for {', '.join(unknown)}",
         cells is None and f"times: no current-pane row names {name}",
         cells is not None
-        and drawn != want
-        and f"times: {name} drew {cells if drawn is None else drawn}, `lstat` says {want} for {' '.join(columns)}",
+        and (
+            drawn is None
+            or any(cell not in forms for cell, forms in zip(drawn, want))
+        )
+        and f"times: {name} drew {cells if drawn is None else drawn}, `lstat` says {[' or '.join(sorted(forms)) for forms in want]} for {' '.join(columns)}",
         alike
-        and f"times: {', '.join(alike)} fall on one day here, so a column cannot be told from another",
+        and f"times: {', '.join(alike)} could draw one cell here, so a column cannot be told from another",
     )
 
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 import contextlib
 import io
 import re
+import time
 import unittest
 
 # First, because importing it is what refuses too old a Python, and `screen`
@@ -414,6 +415,18 @@ class Times(unittest.TestCase):
         # carry fewer cells than columns; the caller counts them.
         shot = capture(row("", " large.bin  01/02  2020            ", ""))
         self.assertEqual(sc.time_cells(shot, "large.bin"), ["01/02  2020"])
+
+    def test_both_forms_of_a_time_are_cells_a_column_draws(self):
+        forms = sc.time_forms(time.strptime("202001020304", "%Y%m%d%H%M"))
+        self.assertEqual(forms, {"01/02 03:04", "01/02  2020"})
+        for form in forms:
+            self.assertEqual(sc.TIME_RE.findall(form), [form])
+
+    def test_two_times_on_one_day_of_different_years_share_no_form(self):
+        # `large.bin` on 2 January: its mtime, and a ctime of that moment.
+        old = sc.time_forms(time.strptime("202001020304", "%Y%m%d%H%M"))
+        now = sc.time_forms(time.strptime("202701021943", "%Y%m%d%H%M"))
+        self.assertFalse(old & now)
 
 
 class Scales(unittest.TestCase):
