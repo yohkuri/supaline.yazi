@@ -14,6 +14,7 @@ parser here returning nothing.
 from __future__ import annotations
 
 import re
+import time
 import unicodedata
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
@@ -413,6 +414,14 @@ def time_cells(capture: str, name: str) -> list[str] | None:
     """
     field = row_named(capture, name)
     return None if field is None else TIME_RE.findall(field)
+
+
+def time_forms(at: time.struct_time) -> frozenset[str]:
+    """Both cells `TIME_RE` reads that a column could draw `at` as, whichever
+    of them its year calls for: that rule is the plugin's, and not copied."""
+    return frozenset(
+        time.strftime(form, at) for form in ("%m/%d %H:%M", "%m/%d  %Y")
+    )
 
 
 def is_size(cell: str) -> bool:
