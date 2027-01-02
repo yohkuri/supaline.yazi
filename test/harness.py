@@ -469,9 +469,19 @@ class Session:
         Taken apart rather than as the one string tmux wants, so this is the
         one place that knows a shell is involved and quotes for it -- the
         scratch path is `tempfile.gettempdir()`'s to choose.
+
+        `TZ` is this process's, or unset where it has none. What tmux runs
+        gets the server's otherwise, which is that of whoever started it, and
+        `e2e.py` holds the times Yazi draws against its own local time.
         """
+        zone = os.environ.get("TZ")
         command = shlex.join(
-            ["env", *(f"{name}={value}" for name, value in env.items()), *argv]
+            [
+                "env",
+                *(["-u", "TZ"] if zone is None else [f"TZ={zone}"]),
+                *(f"{name}={value}" for name, value in env.items()),
+                *argv,
+            ]
         )
         self.tmux(
             "new-session",

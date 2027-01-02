@@ -12,6 +12,7 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import shlex
 import tempfile
 import unittest
 from pathlib import Path
@@ -156,6 +157,24 @@ MACHINE_LOG = """\
 Custom { kind: Other, code: None, message: "Failed to determine MIME type for `/tmp/supaline-e2e.1/fixture/data/link-broken`" }
     at yazi-scheduler/src/fetch/fetch.rs:39
 """
+
+
+class Zones(unittest.TestCase):
+    def ran(self) -> list[str]:
+        """The command a session is opened on, as the shell would split it."""
+        session = Session("s")
+        with mock.patch.object(session, "tmux") as tmux:
+            session.start(["yazi"], env={"A": "b"}, width=1, height=1)
+        return shlex.split(tmux.call_args.args[-1])
+
+    def test_a_session_draws_times_in_this_process_s_zone(self) -> None:
+        with mock.patch.dict(os.environ, {"TZ": "UTC"}):
+            self.assertEqual(self.ran(), ["env", "TZ=UTC", "A=b", "yazi"])
+
+    def test_with_none_set_the_server_s_zone_is_taken_away(self) -> None:
+        with mock.patch.dict(os.environ):
+            os.environ.pop("TZ", None)
+            self.assertEqual(self.ran(), ["env", "-u", "TZ", "A=b", "yazi"])
 
 
 class Logs(unittest.TestCase):
